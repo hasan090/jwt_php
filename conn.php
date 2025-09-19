@@ -3,7 +3,7 @@ require 'vendor/autoload.php';
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 
-$secret_key = "your_secret_key"; // move this to env/config in real apps
+$secret_key = "hk225232529282"; // move this to env/config in real apps
 
 // DB connection
 $servername = "localhost";
@@ -28,7 +28,7 @@ if (isset($_POST['username']) && isset($_POST['password'])) {
     if ($result->num_rows > 0) {
         // ✅ User exists → create JWT
         $issued_at = time();
-        $expiration_time = $issued_at + 3600; // 1 hour
+        $expiration_time = $issued_at + 60; // 1 hour
         $payload = [
     "iat" => $issued_at,
     "exp" => $expiration_time,
@@ -37,15 +37,25 @@ if (isset($_POST['username']) && isset($_POST['password'])) {
     ]
 ];
 
-$headers = [
-    "kid" => "myKeyId123" // example of a custom header
-];
+$jwt = JWT::encode($payload, $secret_key, 'HS256', null);
 
-$jwt = JWT::encode($payload, $secret_key, 'HS256', null, $headers);
+        // Set JWT in HttpOnly cookie (1 hour)
+        // Note: for HTTPS, add 'Secure' => true
+        setcookie(
+            'jwt_token',
+            $jwt,
+            [
+                'expires' => $expiration_time,
+                'path' => '/',
+                'domain' => '',
+                'secure' => false,
+                'httponly' => true,
+                'samesite' => 'Lax'
+            ]
+        );
 
-
-        // Pass JWT to dashboard
-        header("Location: dashboard.php?token=" . $jwt);
+        // Redirect without exposing token in URL
+        header("Location: Pages/dashboard.php");
         exit();
     } else {
         echo "Invalid username or password.";
